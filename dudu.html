@@ -1,0 +1,610 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🎂 Cartão Interativo - Eduardo 🎉</title>
+    <!-- Biblioteca de confetes e animações -->
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Poppins', 'Segoe UI', sans-serif;
+            background: linear-gradient(145deg, #2b1a4a 0%, #1d2b64 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 16px;
+            margin: 0;
+            perspective: 1200px;
+        }
+
+        /* Livro / Cartão principal */
+        .cartao-livro {
+            width: 100%;
+            max-width: 560px;
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border-radius: 30px;
+            padding: 20px;
+            box-shadow: 0 30px 50px rgba(0, 0, 0, 0.5), 0 0 0 2px rgba(255, 215, 0, 0.2) inset;
+            transition: transform 0.3s;
+        }
+
+        .cartao-container {
+            background: #fef9e7;
+            background-image: radial-gradient(circle at 30% 40%, #fff9e6 2px, transparent 2px), 
+                              radial-gradient(circle at 70% 80%, #ffe6b3 1px, transparent 2px);
+            background-size: 30px 30px;
+            width: 100%;
+            min-height: 580px;
+            border-radius: 24px;
+            padding: 25px 20px;
+            box-shadow: 0 15px 25px rgba(0,0,0,0.3), inset 0 -3px 0 #e0c9a6;
+            position: relative;
+            overflow: hidden;
+            transition: box-shadow 0.3s;
+        }
+
+        /* Páginas com efeito 3D */
+        .page {
+            display: none;
+            opacity: 0;
+            transform: translateX(20px) rotateY(-5deg);
+            transition: opacity 0.5s ease, transform 0.6s ease;
+            padding: 10px 5px;
+        }
+
+        .page.active {
+            display: block;
+            opacity: 1;
+            transform: translateX(0) rotateY(0);
+            animation: pageFlip 0.8s ease-out;
+        }
+
+        @keyframes pageFlip {
+            0% { opacity: 0; transform: perspective(800px) rotateY(-10deg) translateX(-20px); }
+            100% { opacity: 1; transform: perspective(800px) rotateY(0) translateX(0); }
+        }
+
+        /* Tipografia e cores */
+        h1 {
+            font-size: 2.4rem;
+            color: #c44569;
+            text-shadow: 2px 2px 0 #f8a5c2;
+            margin: 5px 0 15px;
+            letter-spacing: -0.5px;
+        }
+
+        h2 {
+            color: #3b2e6b;
+            font-size: 1.9rem;
+        }
+
+        p {
+            font-size: 1.2rem;
+            color: #2c2c54;
+            line-height: 1.6;
+            margin: 12px 0;
+            font-weight: 400;
+        }
+
+        .emoji-grande {
+            font-size: 5rem;
+            margin: 10px 0;
+            filter: drop-shadow(0 8px 6px rgba(0,0,0,0.2));
+        }
+
+        /* Botões estilosos */
+        .botoes-nav {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 30px;
+            gap: 10px;
+        }
+
+        .botao {
+            background: linear-gradient(145deg, #ff8a5c, #e63b5c);
+            color: white;
+            font-weight: bold;
+            border: none;
+            padding: 14px 28px;
+            border-radius: 60px;
+            font-size: 1.2rem;
+            cursor: pointer;
+            box-shadow: 0 8px 0 #a12b3f, 0 10px 15px rgba(0,0,0,0.2);
+            transition: 0.1s ease-out;
+            flex: 1;
+            letter-spacing: 1px;
+        }
+
+        .botao:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 10px 0 #a12b3f, 0 15px 20px rgba(0,0,0,0.25);
+        }
+
+        .botao:active {
+            transform: translateY(5px);
+            box-shadow: 0 4px 0 #a12b3f, 0 10px 15px rgba(0,0,0,0.2);
+        }
+
+        .botao.secundario {
+            background: linear-gradient(145deg, #546e7a, #37474f);
+            box-shadow: 0 8px 0 #263238;
+        }
+
+        /* Mini game aprimorado */
+        #game-container {
+            width: 100%;
+            height: 300px;
+            background: #d9d0f0;
+            border: 4px solid #b8a9d4;
+            border-radius: 30px;
+            position: relative;
+            overflow: hidden;
+            cursor: none;
+            box-shadow: inset 0 0 20px #aa9bcf;
+            margin: 15px 0;
+        }
+
+        #player {
+            position: absolute;
+            bottom: 5px;
+            width: 70px;
+            height: 70px;
+            font-size: 50px;
+            text-align: center;
+            line-height: 70px;
+            transition: left 0.05s linear;
+            filter: drop-shadow(0 6px 3px #00000055);
+            z-index: 15;
+        }
+
+        .item {
+            position: absolute;
+            font-size: 40px;
+            filter: drop-shadow(0 5px 3px #402d2d);
+            z-index: 10;
+            animation: drop 1.8s linear forwards;
+        }
+
+        @keyframes drop {
+            to { top: 280px; }
+        }
+
+        #score, #vidas {
+            position: absolute;
+            top: 8px;
+            background: #ffb8b8;
+            padding: 8px 15px;
+            border-radius: 40px;
+            font-weight: 700;
+            font-size: 1.2rem;
+            z-index: 20;
+            box-shadow: 0 4px 0 #b35454;
+        }
+
+        #score { left: 10px; background: #f3a683; }
+        #vidas { right: 10px; background: #f5cd79; }
+
+        .item-especial {
+            font-size: 50px;
+            filter: drop-shadow(0 0 10px gold);
+        }
+
+        /* Presente interativo */
+        .gift-area {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            margin: 20px 0;
+        }
+
+        .gift-box {
+            font-size: 140px;
+            cursor: pointer;
+            transition: transform 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            display: inline-block;
+            filter: drop-shadow(0 20px 15px #a56b3a);
+        }
+
+        .gift-box:hover {
+            transform: scale(1.2) rotate(5deg);
+        }
+
+        .gift-box.aberto {
+            animation: abrirPresente 0.8s forwards;
+        }
+
+        @keyframes abrirPresente {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.5) rotate(10deg); }
+            100% { transform: scale(1.2) rotate(0deg); content: '✨'; }
+        }
+
+        #final-msg {
+            background: #b8e0d2;
+            padding: 20px;
+            border-radius: 40px;
+            border: 4px solid #7f9f8c;
+            margin-top: 25px;
+        }
+
+        /* Barra de progresso do mini game */
+        .progresso {
+            width: 100%;
+            height: 10px;
+            background: #e0d0ff;
+            border-radius: 10px;
+            margin: 8px 0;
+        }
+
+        .progresso-preenchido {
+            height: 100%;
+            width: 0%;
+            background: #ff884d;
+            border-radius: 10px;
+            transition: width 0.2s;
+        }
+
+        /* Adaptação mobile */
+        @media (max-width: 480px) {
+            h1 { font-size: 2rem; }
+            .botao { padding: 12px 16px; font-size: 1rem; }
+        }
+    </style>
+</head>
+<body>
+    <div class="cartao-livro">
+        <div class="cartao-container" id="cartaoContainer">
+            <!-- Página 1 - Abertura / Envelope -->
+            <div class="page active" id="page1">
+                <h1>🎁 Eduardo,</h1>
+                <div class="emoji-grande">🎂✨</div>
+                <p style="font-size:1.5rem;">uma aventura de aniversário te espera!</p>
+                <p>Vire as páginas e descubra surpresas feitas especialmente para você.</p>
+                <div class="botoes-nav">
+                    <button class="botao" onclick="nextPage(2)">📖 Abrir carta</button>
+                </div>
+                <small style="opacity:0.6;">(Clique para começar)</small>
+            </div>
+
+            <!-- Página 2 - Mensagem carinhosa -->
+            <div class="page" id="page2">
+                <h2>🎈 Feliz aniversário!</h2>
+                <p>Eduardo, hoje o mundo fica mais brilhante porque você nasceu. Que seu dia seja repleto de código funcionando de primeira, pizza no cap e muitos presentes!</p>
+                <div style="font-size: 50px;">🤵‍♂️💻🎮</div>
+                <p><i>"A idade é só um número, mas a sua amizade não tem preço."</i></p>
+                <div class="botoes-nav">
+                    <button class="botao secundario" onclick="nextPage(1)">⬅️ Voltar</button>
+                    <button class="botao" onclick="nextPage(3)">Próxima ➡️</button>
+                </div>
+            </div>
+
+            <!-- Página 3 - Mini game divertido (pegue os doces) -->
+            <div class="page" id="page3">
+                <h2 style="font-size: 2rem;">🎮 Desafio doce</h2>
+                <p>Ajude o Eduardo a pegar <strong>15 doces</strong> sem deixar cair! (3 vidas)</p>
+                <div id="game-container">
+                    <div id="score">🍬 0</div>
+                    <div id="vidas">❤️ 3</div>
+                    <div id="player" class="player">🧑‍💻</div>
+                    <!-- Itens aparecem aqui via JS -->
+                    <div class="progresso" style="position:absolute; bottom:0; width:100%; height:8px; background:#bbb;">
+                        <div id="progresso-doces" class="progresso-preenchido" style="width:0%;"></div>
+                    </div>
+                </div>
+                <p style="font-size: 0.9rem;">👉 Mova o mouse (ou dedo) para deslizar o personagem.</p>
+                <div class="botoes-nav">
+                    <button class="botao secundario" onclick="nextPage(2)">⬅️ Voltar</button>
+                    <button class="botao" onclick="resetGame()">🔄 Reiniciar jogo</button>
+                </div>
+            </div>
+
+            <!-- Página 4 - Resultado / presente bloqueado -->
+            <div class="page" id="page4">
+                <h1>🎁 QUASE LÁ!</h1>
+                <p>Você conseguiu os doces? Agora é hora de abrir o presente especial.</p>
+                <div class="gift-area">
+                    <div class="gift-box" id="gift" onclick="openGift()">🎁</div>
+                </div>
+                <div id="final-msg" style="display: none;">
+                    <h2 style="color:#9b59b6;">PARABÉNS, EDUARDO! 🎉</h2>
+                    <p>Você é demais! Que seu ano seja tão incrível quanto você.</p>
+                    <p>🎂🍰🥳</p>
+                    <button class="botao" onclick="location.reload()">🎊 Recomeçar aventura</button>
+                </div>
+                <div class="botoes-nav">
+                    <button class="botao secundario" onclick="nextPage(3)">⬅️ Voltar ao jogo</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Controle de páginas com animação
+        function nextPage(pageNum) {
+            const currentActive = document.querySelector('.page.active');
+            if (currentActive) {
+                currentActive.style.animation = 'none';
+                currentActive.offsetHeight; // reflow
+                currentActive.classList.remove('active');
+            }
+            const next = document.getElementById('page' + pageNum);
+            next.classList.add('active');
+            
+            // Se for a página do jogo, inicia o game
+            if (pageNum === 3) {
+                startGame();
+            }
+            // Se for página do presente, para intervalos antigos
+            if (pageNum === 4) {
+                stopGameIntervals();
+            }
+        }
+
+        // Variáveis globais do jogo
+        let gameActive = false;
+        let spawnInterval, fallInterval; 
+        let score = 0;
+        let vidas = 3;
+        let itensCaindo = [];
+        let gameContainer, player, scoreEl, vidasEl, progressoEl;
+        let playerX = 0;
+
+        function startGame() {
+            // Se já estiver ativo, apenas reseta
+            if (!gameActive) {
+                resetGame();
+            }
+        }
+
+        function resetGame() {
+            stopGameIntervals();
+            // Limpar itens antigos
+            if (gameContainer) {
+                const itens = gameContainer.querySelectorAll('.item');
+                itens.forEach(i => i.remove());
+            }
+            score = 0;
+            vidas = 3;
+            updateScoreAndVidas();
+            gameActive = true;
+
+            gameContainer = document.getElementById('game-container');
+            player = document.getElementById('player');
+            scoreEl = document.getElementById('score');
+            vidasEl = document.getElementById('vidas');
+            progressoEl = document.getElementById('progresso-doces');
+
+            if (!gameContainer) return;
+
+            // Inicializa posição do player no centro
+            const rect = gameContainer.getBoundingClientRect();
+            playerX = (rect.width / 2) - 35;
+            player.style.left = playerX + 'px';
+
+            // Eventos de movimento (mouse e toque)
+            const moveHandler = (e) => {
+                if (!gameActive) return;
+                e.preventDefault();
+                const rect = gameContainer.getBoundingClientRect();
+                let clientX;
+                if (e.type === 'mousemove') {
+                    clientX = e.clientX;
+                } else if (e.type === 'touchmove') {
+                    clientX = e.touches[0].clientX;
+                } else {
+                    return;
+                }
+                let x = clientX - rect.left - 35; // offset metade do player
+                x = Math.max(0, Math.min(rect.width - 70, x));
+                player.style.left = x + 'px';
+                playerX = x;
+            };
+
+            gameContainer.addEventListener('mousemove', moveHandler);
+            gameContainer.addEventListener('touchmove', moveHandler, { passive: false });
+
+            // Spawn de itens (doces e bombas)
+            spawnInterval = setInterval(() => {
+                if (!gameActive) return;
+                criarItem();
+            }, 700);
+
+            // Loop de queda (já usaremos animação CSS, mas precisamos detectar colisão)
+            // Vamos usar um intervalo para verificar colisões (mais preciso)
+            fallInterval = setInterval(() => {
+                if (!gameActive) return;
+                verificarColisoes();
+            }, 100);
+        }
+
+        function criarItem() {
+            if (!gameContainer || !gameActive) return;
+            const item = document.createElement('div');
+            item.className = 'item';
+            // 80% chance de ser doce, 20% bomba
+            const tipo = Math.random() < 0.8 ? '🍬' : '💣';
+            item.innerHTML = tipo;
+            if (tipo === '💣') {
+                item.style.fontSize = '45px';
+            }
+            const leftPos = Math.random() * (gameContainer.clientWidth - 50);
+            item.style.left = leftPos + 'px';
+            item.style.top = '0px';
+            item.dataset.tipo = tipo;
+            item.dataset.top = '0';
+            gameContainer.appendChild(item);
+
+            // Animação via JS para controlar colisão (fallInterval verifica)
+            itensCaindo.push({
+                elemento: item,
+                top: 0,
+                velocidade: 2 + Math.random() * 3,
+                tipo: tipo
+            });
+        }
+
+        function verificarColisoes() {
+            if (!gameContainer || !gameActive) return;
+
+            const playerRect = {
+                left: playerX,
+                right: playerX + 70,
+                top: gameContainer.clientHeight - 70,
+                bottom: gameContainer.clientHeight
+            };
+
+            for (let i = itensCaindo.length - 1; i >= 0; i--) {
+                const item = itensCaindo[i];
+                if (!item.elemento.parentNode) {
+                    itensCaindo.splice(i, 1);
+                    continue;
+                }
+
+                let top = parseFloat(item.elemento.style.top) || 0;
+                top += item.velocidade;
+                item.elemento.style.top = top + 'px';
+
+                const itemRect = {
+                    left: parseFloat(item.elemento.style.left),
+                    right: parseFloat(item.elemento.style.left) + 50,
+                    top: top,
+                    bottom: top + 50
+                };
+
+                // Colisão com player
+                if (itemRect.bottom >= playerRect.top && 
+                    itemRect.right >= playerRect.left && 
+                    itemRect.left <= playerRect.right) {
+                    
+                    if (item.tipo === '🍬') {
+                        score++;
+                        updateScoreAndVidas();
+                        criarEfeito('⭐', itemRect.left, itemRect.top);
+                    } else if (item.tipo === '💣') {
+                        vidas--;
+                        updateScoreAndVidas();
+                        criarEfeito('💥', itemRect.left, itemRect.top);
+                        confetti({particleCount: 20, spread: 30, origin: {y: 0.6, x: itemRect.left/gameContainer.clientWidth}, colors: ['#ff0000']});
+                    }
+
+                    item.elemento.remove();
+                    itensCaindo.splice(i, 1);
+
+                    // Verificar game over ou vitoria
+                    if (vidas <= 0) {
+                        gameActive = false;
+                        alert('😢 Você perdeu... mas pode tentar de novo!');
+                        resetGame();
+                        return;
+                    }
+                    if (score >= 15) {
+                        gameActive = false;
+                        stopGameIntervals();
+                        confetti({particleCount: 200, spread: 100, origin: { y: 0.5 }});
+                        setTimeout(() => nextPage(4), 800);
+                        return;
+                    }
+                    continue;
+                }
+
+                // Se passou do fundo (perdeu)
+                if (top > gameContainer.clientHeight - 30) {
+                    if (item.tipo === '🍬') {
+                        // perdeu doce = perde vida?
+                        vidas--;
+                        updateScoreAndVidas();
+                        criarEfeito('😵', itemRect.left, gameContainer.clientHeight-40);
+                    } else {
+                        // bomba caiu = alívio (nada)
+                    }
+                    item.elemento.remove();
+                    itensCaindo.splice(i, 1);
+
+                    if (vidas <= 0) {
+                        gameActive = false;
+                        alert('💔 Vidas acabaram! Recomeçando...');
+                        resetGame();
+                        return;
+                    }
+                }
+            }
+        }
+
+        function updateScoreAndVidas() {
+            if (scoreEl) scoreEl.innerText = `🍬 ${score}`;
+            if (vidasEl) vidasEl.innerText = `❤️ ${vidas}`;
+            if (progressoEl) progressoEl.style.width = Math.min(100, (score / 15) * 100) + '%';
+        }
+
+        function criarEfeito(emoji, x, y) {
+            const span = document.createElement('span');
+            span.innerText = emoji;
+            span.style.position = 'absolute';
+            span.style.left = x + 'px';
+            span.style.top = y + 'px';
+            span.style.fontSize = '30px';
+            span.style.pointerEvents = 'none';
+            span.style.zIndex = '30';
+            span.style.animation = 'drop 0.5s forwards';
+            gameContainer.appendChild(span);
+            setTimeout(() => span.remove(), 500);
+        }
+
+        function stopGameIntervals() {
+            if (spawnInterval) clearInterval(spawnInterval);
+            if (fallInterval) clearInterval(fallInterval);
+            gameActive = false;
+            itensCaindo = [];
+        }
+
+        // Presente final
+        function openGift() {
+            const gift = document.getElementById('gift');
+            if (gift.classList.contains('aberto')) return;
+            
+            gift.classList.add('aberto');
+            gift.innerHTML = '🎉✨';
+            
+            // Confetes intensos
+            confetti({ particleCount: 200, spread: 100, origin: { y: 0.5 } });
+            setTimeout(() => {
+                confetti({ particleCount: 150, spread: 80, origin: { y: 0.6, x: 0.2 }, colors: ['#26ccff', '#a25afd'] });
+            }, 200);
+            
+            setTimeout(() => {
+                gift.innerHTML = '🎂🎁';
+                document.getElementById('final-msg').style.display = 'block';
+                // Mais confetes
+                confetti({ particleCount: 300, spread: 120, origin: { y: 0.5 } });
+            }, 700);
+        }
+
+        // Prevenir que o jogo rode em segundo plano
+        window.addEventListener('load', () => {
+            // Garantir que apenas a página ativa tenha jogo rodando
+        });
+
+        // Limpeza ao trocar página
+        document.querySelectorAll('.botao').forEach(btn => {
+            btn.addEventListener('click', () => {
+                // Se não for página 3, para o jogo
+                if (!document.getElementById('page3').classList.contains('active')) {
+                    stopGameIntervals();
+                }
+            });
+        });
+
+        // Inicialização
+        resetGame(); // apenas prepara variáveis
+    </script>
+</body>
+</html>
